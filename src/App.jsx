@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import VendorDashboard from "./VendorDashboard.jsx";
+const AdminDashboard = React.lazy(() => import("./AdminDashboard.jsx"));
 import { occasions, services as serviceCatalog, themes, cityAreas } from "./catalog.js";
 import { signInWithEmail, signInWithGoogle, supabase } from "./lib/supabase.js";
 import {
@@ -9,7 +10,7 @@ import {
   ClipboardList, Send, Plus, Trash2, LayoutDashboard, Phone, Mail, Instagram, BriefcaseBusiness
 } from "lucide-react";
 
-const vendors = [
+const sampleVendors = [
   { id: 1, name: "Royal Petals Decor", category: "Decorators", area: "Jubilee Hills", price: 18000, rating: 4.8, reviews: 36, icon: Flower2, desc: "Elegant floral stages, mandapam styling and custom themes.", tags: ["Wedding", "Engagement"], specialisations: ["Wedding Décor", "Floral Styling", "Stage Decoration"], color: "rose" },
   { id: 2, name: "FrameStory Studio", category: "Photography", area: "Madhapur", price: 22000, rating: 4.9, reviews: 52, icon: Camera, desc: "Candid photography, portraits and cinematic event films.", tags: ["Wedding", "Birthday"], specialisations: ["Wedding Photography", "Candid Wedding Shoot", "Birthday Celebration Shoot", "Event Photography"], color: "blue" },
   { id: 3, name: "Rhythm Box Events", category: "DJ & Sound", area: "Kukatpally", price: 12000, rating: 4.7, reviews: 28, icon: Music, desc: "DJ, sound systems and lighting for celebrations.", tags: ["College", "Party"], specialisations: ["Wedding DJ", "Live Sound", "Party DJ"], color: "violet" },
@@ -92,7 +93,30 @@ function Modal({ modal, profile, setModal, saveRequest, authBusy, setAuthBusy, a
 
 
 function App() {
+  const [adminOpen, setAdminOpen] = useState(() => window.location.hash.startsWith("#/admin"));
+  useEffect(() => {
+    const onHash = () => setAdminOpen(window.location.hash.startsWith("#/admin"));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [page, setPage] = useState(() => { const stored = loadSaved("shubhakaary-demo-profile", null); return stored?.role === "vendor" ? "vendor-dashboard" : stored ? "dashboard" : "home"; });
+  const adminSnapshot = useMemo(() => loadSaved("shubhakaary-admin-sample-v1", null), [adminOpen]);
+  const normalizeCategory = name => ({ Decoration: "Decorators", Makeup: "Makeup Artists" }[name] || name);
+  const marketServices = adminSnapshot?.categories
+    ? adminSnapshot.categories.filter(c => c.status === "Active").map(c => {
+        const name = normalizeCategory(c.name);
+        const base = serviceCatalog.find(s => s.name === name);
+        return { name, image: c.image || base?.image || serviceCatalog[0].image, subcategories: String(c.specialty || "").split(",").map(x=>x.trim()).filter(Boolean) };
+      })
+    : serviceCatalog;
+  const vendors = adminSnapshot?.vendors
+    ? adminSnapshot.vendors.filter(v => v.status === "Approved").map(v => ({
+        id: v.id, name: v.name, category: normalizeCategory(v.category), area: v.location,
+        price: Number(v.price), rating: Number(v.rating) || 0, reviews: Number(v.reviews) || 0,
+        desc: v.description || "Event services and tailored packages.", specialisations: String(v.specialty || "").split(",").map(x=>x.trim()).filter(Boolean),
+        availability: v.availability, featured: v.featured === "Yes"
+      }))
+    : sampleVendors;
   const [mobileMenu, setMobileMenu] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("All services");
@@ -259,7 +283,7 @@ function App() {
   }
 
   function vendorService(vendor) {
-    return serviceCatalog.find(service => service.name === vendor.category);
+    return marketServices.find(service => service.name === vendor.category);
   }
 
   function VendorCard({ vendor }) {
@@ -295,6 +319,7 @@ function App() {
       navigate("planner");
     };
     return <>
+      {adminSnapshot?.marketing?.filter(m => m.status === "Active" && ["Homepage banner", "Announcement"].includes(m.type)).map(m => <div className="site-announcement" key={m.id}>{m.content}</div>)}
       <section className="hero">
         <div className="hero-glow glow-one"></div><div className="hero-glow glow-two"></div>
         <div className="container hero-grid">
@@ -325,7 +350,7 @@ function App() {
       </section>
       <section className="section soft-section service-showcase"><div className="container">
         <div className="section-heading"><div><div className="eyebrow dark">OUR MARKETPLACE</div><h2>Discover <em>services.</em></h2><p>Explore specialists for every detail of your event.</p></div></div>
-        <div className="service-photo-grid">{serviceCatalog.map(service => <button key={service.name} className="service-photo-card" onClick={() => { setCategoryFilter(service.name); setSubFilter("All specialisations"); navigate("vendors"); }}>
+        <div className="service-photo-grid">{marketServices.map(service => <button key={service.name} className="service-photo-card" onClick={() => { setCategoryFilter(service.name); setSubFilter("All specialisations"); navigate("vendors"); }}>
           <img src={service.image} alt="" loading="lazy"/><span>{service.name}<ArrowRight size={16}/></span>
         </button>)}</div>
       </div></section>
@@ -344,7 +369,7 @@ function App() {
       <section className="section section-white">
         <div className="container">
           <div className="section-heading"><div><div className="eyebrow dark">A PLACE TO START</div><h2>Explore featured <em>vendors.</em></h2><p>Explore sample portfolios, specialisations and reviews.</p></div><button className="text-link" onClick={() => navigate("vendors")}>Explore marketplace <ArrowRight size={16} /></button></div>
-          <div className="vendor-grid">{vendors.slice(0, 3).map(v => <VendorCard key={v.id} vendor={v} />)}</div>
+          <div className="vendor-grid">{(adminSnapshot ? vendors.filter(v => v.featured) : vendors).slice(0, 3).map(v => <VendorCard key={v.id} vendor={v} />)}</div>
         </div>
       </section>
 
@@ -353,7 +378,7 @@ function App() {
   }
 
   function VendorsPage() {
-    const availableSubs = serviceCatalog.find(s => s.name === categoryFilter)?.subcategories || [];
+    const availableSubs = marketServices.find(s => s.name === categoryFilter)?.subcategories || [];
     const filteredVendors = vendors.filter(v => {
       const spec = v.specialisations || [];
       const matchesSearch = `${v.name} ${v.category} ${v.area} ${v.desc} ${spec.join(" ")}`.toLowerCase().includes(vendorSearch.trim().toLowerCase());
@@ -363,13 +388,13 @@ function App() {
         && v.area.toLowerCase().includes(areaFilter.trim().toLowerCase())
         && (ratingFilter === "Any rating" || v.rating >= Number(ratingFilter))
         && (budgetFilter === "Any budget" || (budgetFilter === "Under ₹20,000" ? v.price < 20000 : v.price >= 20000))
-        && (availabilityFilter === "Any availability" || availabilityFilter === "Enquiries open");
+        && (availabilityFilter === "Any availability" || (availabilityFilter === "Enquiries open" && v.availability !== "Unavailable"));
     });
     const resetFilters = () => { setVendorSearch(""); setCategoryFilter("All services"); setSubFilter("All specialisations"); setCityFilter("All cities"); setAreaFilter(""); setRatingFilter("Any rating"); setBudgetFilter("Any budget"); setAvailabilityFilter("Any availability"); };
     return <PageShell onHome={() => navigate("home")} eyebrow="THE VENDOR MARKETPLACE" title={<>Meet your event’s <em>dream team.</em></>} description="Find specialists by service, location and preferences. Availability is confirmed directly with each provider.">
       <div className="market-filters">
         <label>Search<input value={vendorSearch} onChange={e => setVendorSearch(e.target.value)} placeholder="Vendor or service" /></label>
-        <label>Service category<select value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setSubFilter("All specialisations"); }}><option>All services</option>{serviceCatalog.map(c => <option key={c.name}>{c.name}</option>)}</select></label>
+        <label>Service category<select value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setSubFilter("All specialisations"); }}><option>All services</option>{marketServices.map(c => <option key={c.name}>{c.name}</option>)}</select></label>
         <label>Specialisation<select value={subFilter} onChange={e => setSubFilter(e.target.value)}><option>All specialisations</option>{availableSubs.map(s => <option key={s}>{s}</option>)}</select></label>
         <label>City<select value={cityFilter} onChange={e => setCityFilter(e.target.value)}><option>All cities</option>{Object.keys(cityAreas).map(c => <option key={c}>{c}</option>)}</select></label>
         <label>Area<input value={areaFilter} onChange={e => setAreaFilter(e.target.value)} placeholder="e.g. Madhapur" /></label>
@@ -453,7 +478,7 @@ function App() {
           <label>Area / venue location<input required list="planner-areas" value={draft.area || ""} onChange={e => setField("area", e.target.value)} placeholder="Select or enter an area" /><datalist id="planner-areas">{(cityAreas[draft.city] || []).map(a => <option key={a} value={a}/>)}</datalist></label>
           <label>Estimated budget (₹)<input type="number" min="0" value={draft.budget} onChange={e => setField("budget", e.target.value)} required /></label>
           <label>Expected guests<input type="number" min="1" value={draft.guests} onChange={e => setField("guests", e.target.value)} required /></label></div>
-        <div className="field-block"><span className="field-label">What services do you need?</span><div className="service-chips">{(draft.type === "Event Branding" ? brandingServices : serviceCatalog.map(category => category.name)).map(service => <button type="button" key={service} className={draft.services.includes(service) ? "chip selected" : "chip"} onClick={() => toggleService(service)}>{draft.services.includes(service) && <Check size={13} />}{service}</button>)}</div></div>
+        <div className="field-block"><span className="field-label">What services do you need?</span><div className="service-chips">{(draft.type === "Event Branding" ? brandingServices : marketServices.map(category => category.name)).map(service => <button type="button" key={service} className={draft.services.includes(service) ? "chip selected" : "chip"} onClick={() => toggleService(service)}>{draft.services.includes(service) && <Check size={13} />}{service}</button>)}</div></div>
         {draft.type === "Event Branding" && <div className="branding-extra-fields">
           <label>Influencer or celebrity support<select value={draft.influencerNeed || "Not needed"} onChange={e => setField("influencerNeed", e.target.value)}><option>Not needed</option><option>I have someone in mind</option><option>Recommend an influencer / celebrity</option></select></label>
           {draft.influencerNeed && draft.influencerNeed !== "Not needed" && <label>Who would you like, or what are you looking for?<textarea rows="3" value={draft.influencerDetails || ""} onChange={e => setField("influencerDetails", e.target.value)} placeholder="Name, social platform, audience, or preferred style" /></label>}
@@ -485,7 +510,7 @@ function App() {
     };
     return <PageShell onHome={() => navigate("home")} eyebrow="LAST-MINUTE SUPPORT" title={<>Plans changed? Let's find a <em>way forward.</em></>} description="Tell us what you need and when. This form records a request in this demo; it does not check live availability or send it to a real team.">
       <div className="urgent-layout"><div className="urgent-info"><div className="urgent-big-icon"><Zap size={34} /></div><h3>Fast requests.<br /><em>Clear next steps.</em></h3><p>Whether you need a decorator, DJ, photographer or another event service, share the details so the Shubhakaary team can check suitable options.</p><div className="urgent-step"><span>01</span><div><strong>Tell us what you need</strong><small>Service, date, location and budget.</small></div></div><div className="urgent-step"><span>02</span><div><strong>Availability gets checked</strong><small>Providers must confirm their availability.</small></div></div><div className="urgent-step"><span>03</span><div><strong>Review your options</strong><small>Confirm details before committing.</small></div></div></div>
-        <form className="panel urgent-form" onSubmit={submit}><h3>Request a service</h3><p className="form-intro">Fields marked * are required.</p><div className="form-grid"><label>Event type *<select value={form.type || "Wedding"} onChange={e => set("type", e.target.value)}>{occasions.map(o => <option key={o.type}>{o.type}</option>)}</select></label><label>Event date *<input type="date" required min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} value={form.date} onChange={e => set("date", e.target.value)} /></label><label>Preferred time *<input type="time" required value={form.time} onChange={e => set("time", e.target.value)} /></label><label>City *<select required value={form.city || "Hyderabad"} onChange={e => set("city", e.target.value)}>{Object.keys(cityAreas).map(c => <option key={c}>{c}</option>)}</select></label><label>Area / location *<input required list="urgent-areas" value={form.area} onChange={e => set("area", e.target.value)} placeholder="e.g. Gachibowli" /><datalist id="urgent-areas">{(cityAreas[form.city || "Hyderabad"] || []).map(a => <option key={a} value={a}/>)}</datalist></label><label>Approximate budget (₹)<input type="number" min="0" value={form.budget} onChange={e => set("budget", e.target.value)} placeholder="e.g. 15000" /></label><label>Your name *<input required value={form.name} onChange={e => set("name", e.target.value)} placeholder="Full name" /></label><label className="full-field">Mobile number *<input required type="tel" pattern="[0-9+() -]{8,18}" value={form.phone} onChange={e => set("phone", e.target.value)} placeholder="Contact number" /></label><label className="full-field">Additional details<textarea rows="3" value={form.details} onChange={e => set("details", e.target.value)} placeholder="Describe your event and requirements..." /></label></div><div className="field-block"><span className="field-label">Required services *</span><div className="service-chips">{serviceCatalog.map(s => <button type="button" key={s.name} className={selected.includes(s.name) ? "chip selected" : "chip"} onClick={() => set("services", selected.includes(s.name) ? selected.filter(x => x !== s.name) : [...selected, s.name])}>{s.name}</button>)}</div></div>{urgentError && <p role="alert" className="form-error">{urgentError}</p>}<button className="btn btn-full" type="submit">Submit service request <ArrowRight size={16} /></button><small className="privacy-note">Demo only: do not enter sensitive personal information. This request stays in this browser.</small></form></div>
+        <form className="panel urgent-form" onSubmit={submit}><h3>Request a service</h3><p className="form-intro">Fields marked * are required.</p><div className="form-grid"><label>Event type *<select value={form.type || "Wedding"} onChange={e => set("type", e.target.value)}>{occasions.map(o => <option key={o.type}>{o.type}</option>)}</select></label><label>Event date *<input type="date" required min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} value={form.date} onChange={e => set("date", e.target.value)} /></label><label>Preferred time *<input type="time" required value={form.time} onChange={e => set("time", e.target.value)} /></label><label>City *<select required value={form.city || "Hyderabad"} onChange={e => set("city", e.target.value)}>{Object.keys(cityAreas).map(c => <option key={c}>{c}</option>)}</select></label><label>Area / location *<input required list="urgent-areas" value={form.area} onChange={e => set("area", e.target.value)} placeholder="e.g. Gachibowli" /><datalist id="urgent-areas">{(cityAreas[form.city || "Hyderabad"] || []).map(a => <option key={a} value={a}/>)}</datalist></label><label>Approximate budget (₹)<input type="number" min="0" value={form.budget} onChange={e => set("budget", e.target.value)} placeholder="e.g. 15000" /></label><label>Your name *<input required value={form.name} onChange={e => set("name", e.target.value)} placeholder="Full name" /></label><label className="full-field">Mobile number *<input required type="tel" pattern="[0-9+() -]{8,18}" value={form.phone} onChange={e => set("phone", e.target.value)} placeholder="Contact number" /></label><label className="full-field">Additional details<textarea rows="3" value={form.details} onChange={e => set("details", e.target.value)} placeholder="Describe your event and requirements..." /></label></div><div className="field-block"><span className="field-label">Required services *</span><div className="service-chips">{marketServices.map(s => <button type="button" key={s.name} className={selected.includes(s.name) ? "chip selected" : "chip"} onClick={() => set("services", selected.includes(s.name) ? selected.filter(x => x !== s.name) : [...selected, s.name])}>{s.name}</button>)}</div></div>{urgentError && <p role="alert" className="form-error">{urgentError}</p>}<button className="btn btn-full" type="submit">Submit service request <ArrowRight size={16} /></button><small className="privacy-note">Demo only: do not enter sensitive personal information. This request stays in this browser.</small></form></div>
     </PageShell>;
   }
 
@@ -544,8 +569,10 @@ function App() {
   }
 
   function Footer() {
-    return <footer className="footer"><div className="container footer-main"><div className="footer-brand"><button className="brand footer-logo" onClick={() => navigate("home")}><img className="brand-logo-full" src="/shubhakaary-logo.png" alt="Shubhakaary logo" /><span className="brand-copy"><small>Plan it. Manage it. Celebrate it.</small></span></button><p>Bringing your event plans, vendor enquiries and little details together in one place.</p><div className="social-links"><a href="https://www.instagram.com/shubhakaary_360/" target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={17} /></a><a href="mailto:shubhakaary@gmail.com" aria-label="Email"><Mail size={17} /></a></div></div><div><h4>Explore</h4><button onClick={() => navigate("vendors")}>Find vendors</button><button onClick={() => navigate("planner")}>AI event planner</button><button onClick={() => navigate("urgent")}>Last-minute booking</button><button onClick={() => navigate("budget")}>Budget planner</button></div><div><h4>For partners</h4><button onClick={() => openLogin("vendor")}>Become a vendor</button><button onClick={() => openLogin("customer")}>Sign in</button><button onClick={() => notify("Contact form will be added in the next phase.")}>Contact support</button></div><div className="footer-contact"><h4>Let's connect</h4><p><Mail size={15} /> shubhakaary@gmail.com</p><p><MapPin size={15} /> Hyderabad, Telangana</p><span className="footer-note">Vendor availability and prices require confirmation.</span></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} Shubhakaary. All rights reserved.</span><span>Built for better celebrations ✦</span></div></footer>;
+    return <footer className="footer"><div className="container footer-main"><div className="footer-brand"><button className="brand footer-logo" onClick={() => navigate("home")}><img className="brand-logo-full" src="/shubhakaary-logo.png" alt="Shubhakaary logo" /><span className="brand-copy"><small>Plan it. Manage it. Celebrate it.</small></span></button><p>Bringing your event plans, vendor enquiries and little details together in one place.</p><div className="social-links"><a href="https://www.instagram.com/shubhakaary_360/" target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={17} /></a><a href="mailto:shubhakaary@gmail.com" aria-label="Email"><Mail size={17} /></a></div></div><div><h4>Explore</h4><button onClick={() => navigate("vendors")}>Find vendors</button><button onClick={() => navigate("planner")}>AI event planner</button><button onClick={() => navigate("urgent")}>Last-minute booking</button><button onClick={() => navigate("budget")}>Budget planner</button></div><div><h4>For partners</h4><button onClick={() => openLogin("vendor")}>Become a vendor</button><button onClick={() => openLogin("customer")}>Sign in</button><button onClick={() => notify("Contact form will be added in the next phase.")}>Contact support</button><a className="admin-entry" href="#/admin/dashboard">Admin workspace</a></div><div className="footer-contact"><h4>Let's connect</h4><p><Mail size={15} /> shubhakaary@gmail.com</p><p><MapPin size={15} /> Hyderabad, Telangana</p><span className="footer-note">Vendor availability and prices require confirmation.</span></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} Shubhakaary. All rights reserved.</span><span>Built for better celebrations ✦</span></div></footer>;
   }
+
+  if (adminOpen) return <React.Suspense fallback={<div className="adm-loading">Opening admin workspace…</div>}><AdminDashboard onExit={() => { window.location.hash = ""; setAdminOpen(false); navigate("home"); }} /></React.Suspense>;
 
   if (page === "vendor-dashboard") return <VendorDashboard profile={profile} onLogout={logout} onCustomerDashboard={() => switchRole("customer")} />;
 

@@ -31,3 +31,20 @@ After the SQL schema is applied, vendor profile and workspace changes sync to th
 ## Current demo limits
 
 The vendor directory remains sample data. Customer and vendor dashboard data currently use browser-local demo storage. Supabase sign-in, vendor profile, and vendor workspace persistence are supported after configuration. Payment processing, payouts, realtime chat, SMS/email delivery, and uploaded media storage need separate production integrations. Portfolio images in the demo are held in local browser storage.
+
+## Admin workspace preview
+
+Open `/#/admin/dashboard` or choose **Admin workspace** in the website footer.
+The sidebar provides sample management screens for customers, vendors, event managers,
+verification, categories, bookings, urgent requests, events, finance, reviews, marketing,
+assistant conversations, support, notifications, team responsibilities and settings.
+
+Changes are saved in the current browser. Approved vendors, featured listings, active
+categories and homepage announcements from the sample workspace appear on the website
+in that browser after returning from the workspace. Financial reports can be downloaded
+as CSV for Excel or printed to PDF.
+
+The workspace contains illustrative records. It does not administer live accounts,
+process payments, send WhatsApp messages or enforce team permissions. Production
+administration requires a separate trusted backend and identity system before real
+customer or vendor information is connected.
