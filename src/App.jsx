@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import VendorDashboard from "./VendorDashboard.jsx";
+import { occasions, services as serviceCatalog, themes, cityAreas } from "./catalog.js";
 import { signInWithEmail, signInWithGoogle, supabase } from "./lib/supabase.js";
 import {
   ArrowRight, CalendarDays, Check, ChevronDown, Clock3, Heart, MapPin,
@@ -9,12 +10,12 @@ import {
 } from "lucide-react";
 
 const vendors = [
-  { id: 1, name: "Royal Petals Decor", category: "Decorators", area: "Jubilee Hills", price: 18000, rating: 4.8, reviews: 36, icon: Flower2, desc: "Elegant floral stages, mandapam styling and custom themes.", tags: ["Wedding", "Engagement"], color: "rose" },
-  { id: 2, name: "FrameStory Studio", category: "Photography", area: "Madhapur", price: 22000, rating: 4.9, reviews: 52, icon: Camera, desc: "Candid photography, portraits and cinematic event films.", tags: ["Wedding", "Birthday"], color: "blue" },
-  { id: 3, name: "Rhythm Box Events", category: "DJ & Sound", area: "Kukatpally", price: 12000, rating: 4.7, reviews: 28, icon: Music, desc: "DJ, sound systems and lighting for celebrations.", tags: ["College", "Party"], color: "violet" },
-  { id: 4, name: "Saffron Table Catering", category: "Catering", area: "Gachibowli", price: 450, rating: 4.6, reviews: 41, icon: Utensils, desc: "Flexible menus for traditional and contemporary events.", tags: ["Wedding", "Housewarming"], color: "gold" },
-  { id: 5, name: "The Grand Courtyard", category: "Venues", area: "Kondapur", price: 35000, rating: 4.8, reviews: 19, icon: Building2, desc: "A versatile event space for intimate and large gatherings.", tags: ["Wedding", "Corporate"], color: "green" },
-  { id: 6, name: "Glow & Grace Makeup", category: "Makeup Artists", area: "Banjara Hills", price: 8500, rating: 4.7, reviews: 31, icon: Sparkles, desc: "Event makeup and styling with personalized consultations.", tags: ["Wedding", "Engagement"], color: "pink" }
+  { id: 1, name: "Royal Petals Decor", category: "Decorators", area: "Jubilee Hills", price: 18000, rating: 4.8, reviews: 36, icon: Flower2, desc: "Elegant floral stages, mandapam styling and custom themes.", tags: ["Wedding", "Engagement"], specialisations: ["Wedding Décor", "Floral Styling", "Stage Decoration"], color: "rose" },
+  { id: 2, name: "FrameStory Studio", category: "Photography", area: "Madhapur", price: 22000, rating: 4.9, reviews: 52, icon: Camera, desc: "Candid photography, portraits and cinematic event films.", tags: ["Wedding", "Birthday"], specialisations: ["Wedding Photography", "Candid Wedding Shoot", "Birthday Celebration Shoot", "Event Photography"], color: "blue" },
+  { id: 3, name: "Rhythm Box Events", category: "DJ & Sound", area: "Kukatpally", price: 12000, rating: 4.7, reviews: 28, icon: Music, desc: "DJ, sound systems and lighting for celebrations.", tags: ["College", "Party"], specialisations: ["Wedding DJ", "Live Sound", "Party DJ"], color: "violet" },
+  { id: 4, name: "Saffron Table Catering", category: "Catering", area: "Gachibowli", price: 450, rating: 4.6, reviews: 41, icon: Utensils, desc: "Flexible menus for traditional and contemporary events.", tags: ["Wedding", "Housewarming"], specialisations: ["Wedding Catering", "Private Dining"], color: "gold" },
+  { id: 5, name: "The Grand Courtyard", category: "Venues", area: "Kondapur", price: 35000, rating: 4.8, reviews: 19, icon: Building2, desc: "A versatile event space for intimate and large gatherings.", tags: ["Wedding", "Corporate"], specialisations: ["Wedding Venue", "Conference Venue"], color: "green" },
+  { id: 6, name: "Glow & Grace Makeup", category: "Makeup Artists", area: "Banjara Hills", price: 8500, rating: 4.7, reviews: 31, icon: Sparkles, desc: "Event makeup and styling with personalized consultations.", tags: ["Wedding", "Engagement"], specialisations: ["Bridal Makeup", "Party Makeup", "Hair Styling"], color: "pink" }
 ];
 
 const categories = [
@@ -54,11 +55,54 @@ function loadSaved(key, fallback) {
   }
 }
 
+  function PageShell({ eyebrow, title, description, children, onHome }) {
+    return <main className="page-shell"><div className="page-hero"><div className="container"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p><div className="breadcrumb"><button onClick={() => onHome}>Home</button><span>/</span><span>{eyebrow.toLowerCase()}</span></div></div></div><div className="container page-content">{children}</div></main>;
+  }
+
+
+    function GoogleMark() { return <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.9c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.94 46.98 31.8 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.2a24 24 0 0 0 0 21.58l7.98-6.2Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.74-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48Z"/></svg>; }
+
+
+function Modal({ modal, profile, setModal, saveRequest, authBusy, setAuthBusy, authError, setAuthError, authNotice, setAuthNotice, logout }) {
+    if (!modal) return null;
+    const [name, setName] = useState(modal.name || profile?.name || "");
+    const [phone, setPhone] = useState(modal.phone || "");
+    const [date, setDate] = useState(modal.date || "");
+    const [message, setMessage] = useState(modal.message || "");
+    const [email, setEmail] = useState(modal.email || profile?.email || "");
+    const [role, setRole] = useState(modal.role || "customer");
+    const vendor = modal.vendor;
+    const requestEmailSignIn = async () => {
+      setAuthError("");
+      setAuthNotice("");
+      if (!email.trim()) { setAuthError("Enter your email address to receive a sign-in link."); return; }
+      if (!supabase) { setAuthError("Supabase is not configured for this deployment yet."); return; }
+      setAuthBusy(true);
+      try {
+        await signInWithEmail(email.trim(), role, name.trim());
+        setAuthNotice(`A secure sign-in link is on its way to ${email.trim()}.`);
+      } catch (error) {
+        setAuthError(error.message || "We could not send the sign-in link. Check your email and try again.");
+      } finally {
+        setAuthBusy(false);
+      }
+    };
+    return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><div className={modal.type === "login" ? "modal-card login-card" : "modal-card"}><button className="modal-close" onClick={() => setModal(null)} aria-label="Close"><X size={20} /></button>{modal.type === "vendor-profile" ? <div className="profile-preview"><img src={serviceCatalog.find(s => s.name === vendor.category)?.image} alt={vendor.category + " portfolio inspiration"} /><span className="eyebrow dark">{vendor.category}</span><h3>{vendor.name}</h3><p><MapPin size={15}/> {vendor.area}, Hyderabad · ★ {vendor.rating} ({vendor.reviews} sample reviews)</p><p>{vendor.desc}</p><div className="specialty-list">{(vendor.specialisations || []).map(s => <span key={s}>{s}</span>)}</div><button className="btn btn-full" onClick={() => setModal({ type: "booking", vendor })}>Enquire about this vendor <ArrowRight size={16}/></button></div> : modal.type === "booking" ? <><span className="modal-icon"><CalendarDays size={22} /></span><h3>Enquire about {vendor.name}</h3><p>Send a demo enquiry. This prototype does not contact the vendor.</p><form onSubmit={e => { e.preventDefault(); saveRequest({ kind: "Vendor enquiry", service: vendor.category, vendor: vendor.name, area: vendor.area, name, phone, date, message }); }}><label>Your name *<input required value={name} onChange={e => setName(e.target.value)} /></label><label>Mobile number *<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} /></label><label>Event date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label><label>Message<textarea rows="3" value={message} onChange={e => setMessage(e.target.value)} placeholder="Tell us about your event..." /></label><button className="btn btn-full" type="submit">Save enquiry <ArrowRight size={16} /></button></form></> : <><span className="modal-icon"><Users size={22} /></span><h3>Welcome to Shubhakaary</h3><p>Choose your workspace. You’ll land on the dashboard for your role after signing in.</p><div className="role-choice"><button className={role === "customer" ? "selected" : ""} onClick={() => setRole("customer")} type="button"><Users size={19}/><span><strong>Customer</strong><small>Plan celebrations and manage requests</small></span></button><button className={role === "vendor" ? "selected" : ""} onClick={() => setRole("vendor")} type="button"><BriefcaseBusiness size={19}/><span><strong>Vendor</strong><small>Manage services, bookings, and earnings</small></span></button></div><button className="google-signin" disabled={authBusy} onClick={async()=>{setAuthError("");setAuthBusy(true);try{await signInWithGoogle(role);}catch(error){setAuthError(/Unsupported provider|provider is not enabled/i.test(error.message)?"Google sign-in is not enabled in Supabase yet. Use the secure email link below, or enable Google under Supabase Authentication → Providers.":error.message);}finally{setAuthBusy(false);}}}><GoogleMark/>{authBusy?"Connecting…":"Continue with Google"}</button><div className="login-divider"><span>SECURE SIGN-IN OPTIONS</span></div><form onSubmit={e => { e.preventDefault(); requestEmailSignIn(); }}><label>Your name<input value={name} onChange={e => setName(e.target.value)} placeholder="How should we greet you?" /></label><label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label><button className="btn btn-outline btn-full" type="button" disabled={authBusy} onClick={requestEmailSignIn}><Mail size={16}/>{authBusy?"Sending link…":"Send secure sign-in link"}</button>{authNotice&&<div className="auth-notice" role="status">{authNotice}</div>}{authError&&<div className="auth-error">{authError}</div>}{profile && <button className="text-link profile-clear" type="button" onClick={logout}>Sign out</button>}</form><small className="demo-caption">Sign in with Google or receive a sign-in link by email.</small></>}</div></div>;
+  }
+
+
 function App() {
   const [page, setPage] = useState(() => { const stored = loadSaved("shubhakaary-demo-profile", null); return stored?.role === "vendor" ? "vendor-dashboard" : stored ? "dashboard" : "home"; });
   const [mobileMenu, setMobileMenu] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("All services");
+  const [vendorSearch, setVendorSearch] = useState("");
+  const [subFilter, setSubFilter] = useState("All specialisations");
+  const [cityFilter, setCityFilter] = useState("All cities");
+  const [areaFilter, setAreaFilter] = useState("");
+  const [ratingFilter, setRatingFilter] = useState("Any rating");
+  const [budgetFilter, setBudgetFilter] = useState("Any budget");
+  const [availabilityFilter, setAvailabilityFilter] = useState("Any availability");
   const [favorites, setFavorites] = useState(() => loadSaved("shubhakaary-favorites", []));
   const [requests, setRequests] = useState(() => loadSaved("shubhakaary-requests", []));
   const [tasks, setTasks] = useState(() => loadSaved("shubhakaary-tasks", initialTasks));
@@ -214,20 +258,25 @@ function App() {
     </header>;
   }
 
+  function vendorService(vendor) {
+    return serviceCatalog.find(service => service.name === vendor.category);
+  }
+
   function VendorCard({ vendor }) {
-    const Icon = vendor.icon;
+    const service = vendorService(vendor);
     return <article className="vendor-card">
-      <div className={`vendor-image ${vendor.color}`}>
-        <Icon size={35} strokeWidth={1.5} />
+      <div className="vendor-image photo-card">
+        <img src={service?.image} alt={vendor.category + " portfolio inspiration"} loading="lazy" />
         <span className="demo-badge">Sample listing</span>
         <button className={favorites.includes(vendor.id) ? "favorite saved" : "favorite"} onClick={() => toggleFavorite(vendor.id)} aria-label="Save vendor"><Heart size={18} fill={favorites.includes(vendor.id) ? "currentColor" : "none"} /></button>
       </div>
       <div className="vendor-content">
-        <div className="vendor-meta"><span>{vendor.category}</span><span className="rating"><Star size={14} fill="currentColor" /> {vendor.rating} <small>({vendor.reviews})</small></span></div>
+        <div className="vendor-meta"><span>{vendor.category}</span><span className="rating"><Star size={14} fill="currentColor" /> {vendor.rating} <small>({vendor.reviews} reviews)</small></span></div>
         <h3>{vendor.name}</h3>
         <p className="vendor-location"><MapPin size={14} /> {vendor.area}, Hyderabad</p>
         <p className="vendor-desc">{vendor.desc}</p>
-        <div className="vendor-bottom"><div><small>Indicative starting price</small><strong>{vendor.category === "Catering" ? `${money(vendor.price)} / plate` : money(vendor.price)}</strong></div><button className="btn btn-outline btn-small" onClick={() => setModal({ type: "booking", vendor })}>Enquire <ArrowRight size={14} /></button></div>
+        <div className="specialty-list">{(vendor.specialisations || []).slice(0, 2).map(item => <span key={item}>{item}</span>)}</div>
+        <div className="vendor-bottom"><button className="btn btn-outline btn-small" onClick={() => setModal({ type: "vendor-profile", vendor })}>View profile <ArrowRight size={14} /></button></div>
       </div>
     </article>;
   }
@@ -251,9 +300,9 @@ function App() {
         <div className="container hero-grid">
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-dot"></span> MADE FOR YOUR BIG MOMENTS · HYDERABAD</div>
-            <h1>Make room for<br />the <em>magic.</em></h1>
+            <h1>Celebrate Moments<br />Worth <em>Celebrating.</em></h1>
             <p>Beautiful celebrations don’t happen by chance. Find your people, shape a plan, and keep every little detail in its place.</p>
-            <div className="hero-actions"><button className="btn" onClick={() => navigate("planner")}>Start planning <ArrowRight size={17} /></button><button className="btn btn-glass" onClick={() => navigate("vendors")}>Explore vendors</button></div>
+            <div className="hero-actions"><button className="btn" onClick={() => navigate("urgent")}><Zap size={17} /> Request Urgent Service</button></div>
             <div className="hero-trust"><div className="trust-icons"><span>✦</span><span>♡</span><span>✧</span></div><span>Plan it. Manage it. Celebrate it.</span></div>
           </div>
           <div className="hero-art">
@@ -263,23 +312,23 @@ function App() {
             <div className="hero-stamp"><span>MAKE</span><strong>MAGIC</strong><span>HAPPEN ✦</span></div>
           </div>
         </div>
-        <div className="container hero-search-wrap">
-          <div className="quick-search" ref={quickSearchRef}>
-            <div className="search-heading"><span className="search-icon"><Search size={19} /></span><div><strong>Let’s start with the occasion</strong><small>A few details make planning easier</small></div></div>
-            <label><span>Event type</span><select defaultValue={eventForm.type}><option>Wedding</option><option>Birthday</option><option>Celebration</option><option>Engagement</option><option>Housewarming</option><option>College Event</option><option>Corporate Event</option><option>Baby Shower</option><option>Event Branding</option></select></label>
-            <label><span>Location</span><div className="input-icon"><MapPin size={15} /><input defaultValue={eventForm.city} placeholder="City" /></div></label>
-            <button className="btn" onClick={buildQuickPlan}>Build my plan <ArrowRight size={16} /></button>
-          </div>
-        </div>
+
       </section>
 
-      <section className="section section-white">
+      <section className="section section-white occasion-section">
         <div className="container">
-          <div className="section-heading"><div><div className="eyebrow dark">EXPLORE OUR SERVICES</div><h2>Everything your event <em>needs.</em></h2><p>Find the people and services that bring your vision to life.</p></div><button className="text-link" onClick={() => navigate("vendors")}>View all vendors <ArrowRight size={16} /></button></div>
-          <div className="category-grid">{categories.map(({ name, icon: Icon, text }) => <button className="category-card" key={name} onClick={() => { setCategoryFilter(name); navigate("vendors"); }}><span className="category-icon"><Icon size={23} /></span><strong>{name}</strong><small>{text}</small><ArrowRight className="category-arrow" size={16} /></button>)}</div>
+          <div className="section-heading"><div><div className="eyebrow dark">MOMENTS TO REMEMBER</div><h2>Celebrate Every <em>Occasion.</em></h2><p>Choose an occasion to start shaping your personalized plan.</p></div></div>
+          <div className="occasion-grid">{occasions.map(item => <button className="occasion-card" key={item.type} onClick={() => { setEventForm(prev => ({ ...prev, type: item.type, subcategory: "" })); navigate("planner"); }}>
+            <img src={item.image} alt="" loading="lazy" /><span>{item.label}<ArrowRight size={17}/></span>
+          </button>)}</div>
         </div>
       </section>
-
+      <section className="section soft-section service-showcase"><div className="container">
+        <div className="section-heading"><div><div className="eyebrow dark">OUR MARKETPLACE</div><h2>Discover <em>services.</em></h2><p>Explore specialists for every detail of your event.</p></div></div>
+        <div className="service-photo-grid">{serviceCatalog.map(service => <button key={service.name} className="service-photo-card" onClick={() => { setCategoryFilter(service.name); setSubFilter("All specialisations"); navigate("vendors"); }}>
+          <img src={service.image} alt="" loading="lazy"/><span>{service.name}<ArrowRight size={16}/></span>
+        </button>)}</div>
+      </div></section>
       <section className="section soft-section">
         <div className="container feature-grid">
           <div className="feature-visual"><img src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1000&q=85" alt="Beautifully arranged event table" /><div className="feature-note"><Sparkles size={18} /><span><strong>Your plan, made personal</strong><small>Ideas that fit your event and budget</small></span></div></div>
@@ -294,7 +343,7 @@ function App() {
 
       <section className="section section-white">
         <div className="container">
-          <div className="section-heading"><div><div className="eyebrow dark">A PLACE TO START</div><h2>Explore featured <em>vendors.</em></h2><p>These are sample listings to demonstrate how the marketplace will look.</p></div><button className="text-link" onClick={() => navigate("vendors")}>Explore marketplace <ArrowRight size={16} /></button></div>
+          <div className="section-heading"><div><div className="eyebrow dark">A PLACE TO START</div><h2>Explore featured <em>vendors.</em></h2><p>Explore sample portfolios, specialisations and reviews.</p></div><button className="text-link" onClick={() => navigate("vendors")}>Explore marketplace <ArrowRight size={16} /></button></div>
           <div className="vendor-grid">{vendors.slice(0, 3).map(v => <VendorCard key={v.id} vendor={v} />)}</div>
         </div>
       </section>
@@ -304,22 +353,40 @@ function App() {
   }
 
   function VendorsPage() {
-    const [vendorSearch, setVendorSearch] = useState("");
-    const filteredVendors = useMemo(() => vendors.filter((vendor) => {
-      const matchesSearch = `${vendor.name} ${vendor.category} ${vendor.area} ${vendor.desc}`.toLowerCase().includes(vendorSearch.toLowerCase());
-      const matchesCategory = categoryFilter === "All services" || vendor.category === categoryFilter;
-      return matchesSearch && matchesCategory;
-    }), [vendorSearch, categoryFilter]);
-    return <PageShell eyebrow="THE VENDOR MARKETPLACE" title={<>Meet your event's <em>dream team.</em></>} description="Explore service providers by category and location. Confirm all prices and availability directly before booking.">
-      <div className="filter-bar"><div className="input-icon search-field"><Search size={17} /><input value={vendorSearch} onChange={e => setVendorSearch(e.target.value)} placeholder="Search vendor, service or area..." /></div><select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}><option>All services</option>{categories.map(c => <option key={c.name}>{c.name}</option>)}</select><span className="results-count">{filteredVendors.length} sample listings</span></div>
-      <div className="notice"><ShieldCheck size={18} /><span><strong>Demo marketplace:</strong> names, prices and ratings shown here are sample data, not verified vendor offers.</span></div>
-      {filteredVendors.length ? <div className="vendor-grid vendor-grid-page">{filteredVendors.map(v => <VendorCard key={v.id} vendor={v} />)}</div> : <EmptyState title="No matching vendors" text="Try a different search or select All services." action={() => { setVendorSearch(""); setCategoryFilter("All services"); }} />}
+    const availableSubs = serviceCatalog.find(s => s.name === categoryFilter)?.subcategories || [];
+    const filteredVendors = vendors.filter(v => {
+      const spec = v.specialisations || [];
+      const matchesSearch = `${v.name} ${v.category} ${v.area} ${v.desc} ${spec.join(" ")}`.toLowerCase().includes(vendorSearch.trim().toLowerCase());
+      return matchesSearch && (categoryFilter === "All services" || v.category === categoryFilter)
+        && (subFilter === "All specialisations" || spec.includes(subFilter))
+        && (cityFilter === "All cities" || cityFilter === "Hyderabad")
+        && v.area.toLowerCase().includes(areaFilter.trim().toLowerCase())
+        && (ratingFilter === "Any rating" || v.rating >= Number(ratingFilter))
+        && (budgetFilter === "Any budget" || (budgetFilter === "Under ₹20,000" ? v.price < 20000 : v.price >= 20000))
+        && (availabilityFilter === "Any availability" || availabilityFilter === "Enquiries open");
+    });
+    const resetFilters = () => { setVendorSearch(""); setCategoryFilter("All services"); setSubFilter("All specialisations"); setCityFilter("All cities"); setAreaFilter(""); setRatingFilter("Any rating"); setBudgetFilter("Any budget"); setAvailabilityFilter("Any availability"); };
+    return <PageShell onHome={() => navigate("home")} eyebrow="THE VENDOR MARKETPLACE" title={<>Meet your event’s <em>dream team.</em></>} description="Find specialists by service, location and preferences. Availability is confirmed directly with each provider.">
+      <div className="market-filters">
+        <label>Search<input value={vendorSearch} onChange={e => setVendorSearch(e.target.value)} placeholder="Vendor or service" /></label>
+        <label>Service category<select value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setSubFilter("All specialisations"); }}><option>All services</option>{serviceCatalog.map(c => <option key={c.name}>{c.name}</option>)}</select></label>
+        <label>Specialisation<select value={subFilter} onChange={e => setSubFilter(e.target.value)}><option>All specialisations</option>{availableSubs.map(s => <option key={s}>{s}</option>)}</select></label>
+        <label>City<select value={cityFilter} onChange={e => setCityFilter(e.target.value)}><option>All cities</option>{Object.keys(cityAreas).map(c => <option key={c}>{c}</option>)}</select></label>
+        <label>Area<input value={areaFilter} onChange={e => setAreaFilter(e.target.value)} placeholder="e.g. Madhapur" /></label>
+        <label>Rating<select value={ratingFilter} onChange={e => setRatingFilter(e.target.value)}><option>Any rating</option><option value="4.5">4.5 and above</option><option value="4.8">4.8 and above</option></select></label>
+        <label>Budget<select value={budgetFilter} onChange={e => setBudgetFilter(e.target.value)}><option>Any budget</option><option>Under ₹20,000</option><option>₹20,000 and above</option></select></label>
+        <label>Availability<select value={availabilityFilter} onChange={e => setAvailabilityFilter(e.target.value)}><option>Any availability</option><option>Enquiries open</option><option>Confirmed available</option></select></label>
+        <button className="text-link" onClick={resetFilters}>Clear filters</button>
+      </div>
+      <p className="results-count">{filteredVendors.length} sample listings · Availability requires confirmation.</p>
+      {filteredVendors.length ? <div className="vendor-grid vendor-grid-page">{filteredVendors.map(v => <VendorCard key={v.id} vendor={v} />)}</div> : <EmptyState title="No matching vendors" text="Try changing your filters. No sample vendors have confirmed availability." action={resetFilters} />}
     </PageShell>;
   }
 
   function PlannerPage() {
     const [plan, setPlan] = useState(() => loadSaved("shubhakaary-plan", null));
-    const [draft, setDraft] = useState(() => loadSaved("shubhakaary-event-form", eventForm));
+    const [draft, setDraft] = useState(eventForm);
+    const [formError, setFormError] = useState("");
     useEffect(() => {
       localStorage.setItem("shubhakaary-event-form", JSON.stringify(draft));
     }, [draft]);
@@ -332,6 +399,13 @@ function App() {
     const toggleService = (service) => setField("services", draft.services.includes(service) ? draft.services.filter(s => s !== service) : [...draft.services, service]);
     const makePlan = (e) => {
       e.preventDefault();
+      const start = new Date(`${draft.date}T${draft.time || "00:00"}`);
+      if (!draft.date || !draft.time || !Number.isFinite(start.getTime()) || start.getTime() <= Date.now()) {
+        setFormError("Choose a future event date and time.");
+        return;
+      }
+      if (!draft.services.length) { setFormError("Select at least one required service."); return; }
+      setFormError("");
       setEventForm(draft);
       const total = Number(draft.budget || 0);
       const isBranding = draft.type === "Event Branding";
@@ -351,6 +425,8 @@ function App() {
           { title: "Prepare guest communication", detail: "Create your guest list, decide invitation timing and track RSVPs." },
           { title: "Confirm final details", detail: "Check vendor availability, timings, payments and setup requirements directly." }
         ],
+        details: { ...draft },
+        recommended: vendors.filter(v => draft.services.some(service => service === v.category || (service === "Decorations" && v.category === "Decorators")) && (v.area === draft.area || draft.city === "Hyderabad")).map(v => v.id),
         brandName: draft.brandName || "",
         subcategory: draft.subcategory || "",
         allocations: isBranding
@@ -361,41 +437,55 @@ function App() {
       localStorage.setItem("shubhakaary-plan", JSON.stringify(nextPlan));
       notify("Your sample plan is ready");
     };
-    return <PageShell eyebrow="YOUR PERSONAL EVENT ASSISTANT" title={<>A plan that feels <em>like you.</em></>} description="Share a few details to create a practical starting checklist and suggested budget. This demo uses local rules, not a live AI model.">
+    return <PageShell onHome={() => navigate("home")} eyebrow="YOUR PERSONAL EVENT ASSISTANT" title={<>A plan that feels <em>like you.</em></>} description="Share a few details to create a practical starting checklist and suggested budget. This demo uses local rules, not a live AI model.">
       <div className="planner-layout"><form className="panel planner-form" onSubmit={makePlan}>
         <div className="panel-title"><span className="panel-icon"><Sparkles size={20} /></span><div><h3>Tell us about your event</h3><p>We'll shape a starting plan around your details.</p></div></div>
-        <div className="form-grid"><label>Event type<select value={draft.type} onChange={e => setEventType(e.target.value)}>{["Wedding", "Birthday", "Celebration", "Engagement", "Housewarming", "Baby Shower", "College Event", "Corporate Event", "Traditional Ceremony", "Event Branding"].map(v => <option key={v}>{v}</option>)}</select></label>
+        <div className="form-grid"><label>Event type<select value={draft.type} onChange={e => { setEventType(e.target.value); setField("subcategory", ""); }}>{[...occasions.map(o => o.type), "Celebration", "Traditional Ceremony"].map(v => <option key={v}>{v}</option>)}</select></label>
+          {draft.type !== "Event Branding" && <label>Event subtype<select required value={draft.subcategory || ""} onChange={e => setField("subcategory", e.target.value)}><option value="">Choose a subtype</option>{(occasions.find(o => o.type === draft.type)?.subtypes || ["General Celebration", "Family Gathering", "Custom"]).map(v => <option key={v}>{v}</option>)}</select></label>}
+          <label>Event theme<select required value={draft.theme || ""} onChange={e => setField("theme", e.target.value)}><option value="">Choose a theme</option>{themes.map(v => <option key={v}>{v}</option>)}</select></label>
           {draft.type === "Event Branding" && <>
             <label>Branding event type<select required value={draft.subcategory || ""} onChange={e => setField("subcategory", e.target.value)}><option value="">Choose a subcategory</option>{brandingSubcategories.map(item => <option key={item}>{item}</option>)}</select></label>
             <label className="branding-field-wide">Brand / Business Name<input required value={draft.brandName || ""} onChange={e => setField("brandName", e.target.value)} placeholder="e.g. Shubhakaary Studio" /></label>
           </>}
-          <label>Event date<input type="date" required={draft.type === "Event Branding"} value={draft.date || ""} onChange={e => setField("date", e.target.value)} /></label>
-          <label>City<input value={draft.city} onChange={e => setField("city", e.target.value)} placeholder="e.g. Hyderabad" required /></label>
-          <label>Area / venue location<input value={draft.area} onChange={e => setField("area", e.target.value)} placeholder="e.g. Madhapur" /></label>
+          <label>Event date<input type="date" required min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} value={draft.date || ""} onChange={e => setField("date", e.target.value)} /></label>
+          <label>Event time<input type="time" required value={draft.time || ""} onChange={e => setField("time", e.target.value)} /></label>
+          <label>City<select required value={draft.city || ""} onChange={e => setDraft(prev => ({ ...prev, city: e.target.value, area: "" }))}><option value="">Choose city</option>{Object.keys(cityAreas).map(c => <option key={c}>{c}</option>)}</select></label>
+          <label>Area / venue location<input required list="planner-areas" value={draft.area || ""} onChange={e => setField("area", e.target.value)} placeholder="Select or enter an area" /><datalist id="planner-areas">{(cityAreas[draft.city] || []).map(a => <option key={a} value={a}/>)}</datalist></label>
           <label>Estimated budget (₹)<input type="number" min="0" value={draft.budget} onChange={e => setField("budget", e.target.value)} required /></label>
           <label>Expected guests<input type="number" min="1" value={draft.guests} onChange={e => setField("guests", e.target.value)} required /></label></div>
-        <div className="field-block"><span className="field-label">What services do you need?</span><div className="service-chips">{(draft.type === "Event Branding" ? brandingServices : categories.map(category => category.name)).map(service => <button type="button" key={service} className={draft.services.includes(service) ? "chip selected" : "chip"} onClick={() => toggleService(service)}>{draft.services.includes(service) && <Check size={13} />}{service}</button>)}</div></div>
+        <div className="field-block"><span className="field-label">What services do you need?</span><div className="service-chips">{(draft.type === "Event Branding" ? brandingServices : serviceCatalog.map(category => category.name)).map(service => <button type="button" key={service} className={draft.services.includes(service) ? "chip selected" : "chip"} onClick={() => toggleService(service)}>{draft.services.includes(service) && <Check size={13} />}{service}</button>)}</div></div>
         {draft.type === "Event Branding" && <div className="branding-extra-fields">
           <label>Influencer or celebrity support<select value={draft.influencerNeed || "Not needed"} onChange={e => setField("influencerNeed", e.target.value)}><option>Not needed</option><option>I have someone in mind</option><option>Recommend an influencer / celebrity</option></select></label>
           {draft.influencerNeed && draft.influencerNeed !== "Not needed" && <label>Who would you like, or what are you looking for?<textarea rows="3" value={draft.influencerDetails || ""} onChange={e => setField("influencerDetails", e.target.value)} placeholder="Name, social platform, audience, or preferred style" /></label>}
         </div>}
-        <button className="btn btn-full" type="submit"><Sparkles size={17} /> Generate my starting plan</button>
+        <label className="extra-requirements">Additional requirements<textarea rows="3" value={draft.requirements || ""} onChange={e => setField("requirements", e.target.value)} placeholder="Tell us about preferences or special requests" /></label>
+        {formError && <p className="form-error" role="alert">{formError}</p>}
+        <div className="planner-actions"><button className="btn btn-full" type="submit"><Sparkles size={17} /> Generate my starting plan</button><button className="btn btn-outline" type="button" onClick={() => { const blank = { type: "Wedding", date: "", time: "", city: "Hyderabad", area: "", budget: "", guests: "", services: [], subcategory: "", theme: "", requirements: "", brandName: "", influencerNeed: "Not needed", influencerDetails: "" }; setDraft(blank); setEventForm(blank); setPlan(null); setFormError(""); localStorage.removeItem("shubhakaary-plan"); }}>Clear / Reset</button></div>
       </form>
-      <div className="planner-result panel">{plan ? <><div className="result-heading"><span className="success-icon"><Check size={21} /></span><div><span className="eyebrow dark">YOUR STARTING PLAN</span><h3>{plan.title}</h3><p>{eventForm.type === "Event Branding" && eventForm.brandName ? `${eventForm.brandName} · ${eventForm.subcategory || "Event Branding"} · ` : ""}{eventForm.city}{eventForm.area ? ` · ${eventForm.area}` : ""} · {eventForm.guests} guests</p></div></div><div className="plan-budget"><small>Estimated event budget</small><strong>{money(eventForm.budget)}</strong><div className="budget-meter"><span style={{ width: "100%" }} /></div></div>{eventForm.type === "Event Branding" && <div className="branding-plan-summary"><strong>Branding brief</strong><span>{eventForm.subcategory || "Event Branding"} for {eventForm.brandName || "your business"}</span><span>Influencer / celebrity: {eventForm.influencerNeed || "Not needed"}{eventForm.influencerDetails ? ` · ${eventForm.influencerDetails}` : ""}</span><span>Services: {(eventForm.services || []).join(", ") || "To be decided"}</span></div>}<h4>Suggested budget split</h4>{plan.allocations.map(a => <div className="allocation" key={a.name}><span>{a.name}</span><strong>{money(a.amount)}</strong></div>)}<h4 className="mt-24">Your checklist</h4>{plan.items.map((item, i) => <div className="plan-item" key={item.title}><span className="step-number">{i + 1}</span><div><strong>{item.title}</strong><p>{item.detail}</p></div></div>)}<p className="disclaimer">These are general planning suggestions, not live AI advice or vendor quotes. Confirm actual costs and availability with providers.</p><button className="btn btn-outline btn-full" onClick={() => { const nextTasks = plan.items.map((item, i) => ({ id: Date.now() + i, title: item.title, done: false })); updateTasks(nextTasks); saveEvent({ type: eventForm.type, date: eventForm.date, city: eventForm.city, area: eventForm.area, budget: Number(eventForm.budget), guests: Number(eventForm.guests), services: eventForm.services, brandName: eventForm.brandName || "", subcategory: eventForm.subcategory || "", influencerNeed: eventForm.influencerNeed || "Not needed", influencerDetails: eventForm.influencerDetails || "" }); navigate("dashboard"); notify("Your event and checklist are saved to the dashboard"); }}>Save event & checklist to dashboard</button></> : <div className="empty-plan"><div className="planner-inspiration"><img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=85" alt="A warmly lit wedding celebration arranged with flowers and candles" /><span>Start imagining your day</span></div><div className="empty-illustration"><Sparkles size={34} /></div><h3>Your event plan starts here</h3><p>Fill in your event details and generate a checklist, suggested budget split and practical next steps.</p><div className="mini-benefits"><span><Check size={15} /> Personalized checklist</span><span><Check size={15} /> Budget suggestions</span><span><Check size={15} /> Vendor priorities</span></div></div>}</div></div>
+      <div className="planner-result panel">{plan ? <><div className="result-heading"><span className="success-icon"><Check size={21} /></span><div><span className="eyebrow dark">YOUR STARTING PLAN</span><h3>{plan.title}</h3><p>{eventForm.type === "Event Branding" && eventForm.brandName ? `${eventForm.brandName} · ${eventForm.subcategory || "Event Branding"} · ` : ""}{eventForm.city}{eventForm.area ? ` · ${eventForm.area}` : ""} · {eventForm.guests} guests</p></div></div><div className="plan-budget"><small>Estimated event budget</small><strong>{money(eventForm.budget)}</strong><div className="budget-meter"><span style={{ width: "100%" }} /></div></div>{eventForm.type === "Event Branding" && <div className="branding-plan-summary"><strong>Branding brief</strong><span>{eventForm.subcategory || "Event Branding"} for {eventForm.brandName || "your business"}</span><span>Influencer / celebrity: {eventForm.influencerNeed || "Not needed"}{eventForm.influencerDetails ? ` · ${eventForm.influencerDetails}` : ""}</span><span>Services: {(eventForm.services || []).join(", ") || "To be decided"}</span></div>}<div className="branding-plan-summary"><strong>Theme & timeline</strong><span>{plan.details?.theme || "Custom"} theme · {plan.details?.date || "Date to be confirmed"} {plan.details?.time || ""}</span><span>Confirm venue and vendors first, prepare invitations next, then review the schedule before the event.</span>{plan.details?.requirements && <span>Additional requirements: {plan.details.requirements}</span>}</div><h4>Suggested budget split</h4>{plan.allocations.map(a => <div className="allocation" key={a.name}><span>{a.name}</span><strong>{money(a.amount)}</strong></div>)}<h4 className="mt-24">Your checklist</h4>{plan.items.map((item, i) => <div className="plan-item" key={item.title}><span className="step-number">{i + 1}</span><div><strong>{item.title}</strong><p>{item.detail}</p></div></div>)}<h4>Matching sample vendors</h4>{plan.recommended?.length ? vendors.filter(v => plan.recommended.includes(v.id)).map(v => <button key={v.id} className="recommendation" onClick={() => setModal({ type: "vendor-profile", vendor: v })}>{v.name} · {v.area} <ArrowRight size={14}/></button>) : <p className="disclaimer">No matching sample vendors in this city. Try the marketplace.</p>}<p className="disclaimer">These are general planning suggestions, not live AI advice or vendor quotes. Confirm actual costs and availability with providers.</p><button className="btn btn-outline btn-full" onClick={() => { const nextTasks = plan.items.map((item, i) => ({ id: Date.now() + i, title: item.title, done: false })); updateTasks(nextTasks); saveEvent({ type: eventForm.type, date: eventForm.date, city: eventForm.city, area: eventForm.area, budget: Number(eventForm.budget), guests: Number(eventForm.guests), services: eventForm.services, brandName: eventForm.brandName || "", subcategory: eventForm.subcategory || "", influencerNeed: eventForm.influencerNeed || "Not needed", influencerDetails: eventForm.influencerDetails || "" }); navigate("dashboard"); notify("Your event and checklist are saved to the dashboard"); }}>Save event & checklist to dashboard</button></> : <div className="empty-plan"><div className="planner-inspiration"><img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=85" alt="A warmly lit wedding celebration arranged with flowers and candles" /><span>Start imagining your day</span></div><div className="empty-illustration"><Sparkles size={34} /></div><h3>Your event plan starts here</h3><p>Fill in your event details and generate a checklist, suggested budget split and practical next steps.</p><div className="mini-benefits"><span><Check size={15} /> Personalized checklist</span><span><Check size={15} /> Budget suggestions</span><span><Check size={15} /> Vendor priorities</span></div></div>}</div></div>
     </PageShell>;
   }
 
   function UrgentPage() {
-    const [form, setForm] = useState(() => loadSaved("shubhakaary-urgent-draft", { service: "Decorators", date: "", time: "", area: "", budget: "", details: "", name: "", phone: "" }));
+    const [form, setForm] = useState(() => loadSaved("shubhakaary-urgent-draft", { type: "Wedding", services: ["Decorators"], date: "", time: "", city: "Hyderabad", area: "", budget: "", details: "", name: "", phone: "" }));
     const set = (k, v) => setForm(prev => {
       const next = { ...prev, [k]: v };
       localStorage.setItem("shubhakaary-urgent-draft", JSON.stringify(next));
       return next;
     });
-    const submit = e => { e.preventDefault(); saveRequest({ ...form, kind: "Last-minute service" }); };
-    return <PageShell eyebrow="LAST-MINUTE SUPPORT" title={<>Plans changed? Let's find a <em>way forward.</em></>} description="Tell us what you need and when. This form records a request in this demo; it does not check live availability or send it to a real team.">
+    const [urgentError, setUrgentError] = useState("");
+    const selected = form.services || (form.service ? [form.service] : []);
+    const submit = e => {
+      e.preventDefault();
+      if (new Date(`${form.date}T${form.time || "00:00"}`).getTime() <= Date.now()) { setUrgentError("Choose a future event date and time."); return; }
+      if (!selected.length) { setUrgentError("Choose at least one service."); return; }
+      setUrgentError("");
+      const matches = vendors.filter(v => selected.includes(v.category) && form.city === "Hyderabad" && (!form.area || v.area.toLowerCase().includes(form.area.toLowerCase())));
+      saveRequest({ ...form, services: selected, service: selected.join(", "), suggestedVendors: matches.map(v => v.name), kind: "Last-minute service" });
+    };
+    return <PageShell onHome={() => navigate("home")} eyebrow="LAST-MINUTE SUPPORT" title={<>Plans changed? Let's find a <em>way forward.</em></>} description="Tell us what you need and when. This form records a request in this demo; it does not check live availability or send it to a real team.">
       <div className="urgent-layout"><div className="urgent-info"><div className="urgent-big-icon"><Zap size={34} /></div><h3>Fast requests.<br /><em>Clear next steps.</em></h3><p>Whether you need a decorator, DJ, photographer or another event service, share the details so the Shubhakaary team can check suitable options.</p><div className="urgent-step"><span>01</span><div><strong>Tell us what you need</strong><small>Service, date, location and budget.</small></div></div><div className="urgent-step"><span>02</span><div><strong>Availability gets checked</strong><small>Providers must confirm their availability.</small></div></div><div className="urgent-step"><span>03</span><div><strong>Review your options</strong><small>Confirm details before committing.</small></div></div></div>
-        <form className="panel urgent-form" onSubmit={submit}><h3>Request a service</h3><p className="form-intro">Fields marked * are required.</p><div className="form-grid"><label>Service needed *<select required value={form.service} onChange={e => set("service", e.target.value)}>{categories.map(c => <option key={c.name}>{c.name}</option>)}<option>Event planner</option><option>Other</option></select></label><label>Event date *<input type="date" required value={form.date} onChange={e => set("date", e.target.value)} /></label><label>Preferred time<input type="time" value={form.time} onChange={e => set("time", e.target.value)} /></label><label>Area / location *<input required value={form.area} onChange={e => set("area", e.target.value)} placeholder="e.g. Gachibowli, Hyderabad" /></label><label>Approximate budget (₹)<input type="number" min="0" value={form.budget} onChange={e => set("budget", e.target.value)} placeholder="e.g. 15000" /></label><label>Your name *<input required value={form.name} onChange={e => set("name", e.target.value)} placeholder="Full name" /></label><label className="full-field">Mobile number *<input required type="tel" pattern="[0-9+() -]{8,18}" value={form.phone} onChange={e => set("phone", e.target.value)} placeholder="Contact number" /></label><label className="full-field">Additional details<textarea rows="3" value={form.details} onChange={e => set("details", e.target.value)} placeholder="Describe your event and requirements..." /></label></div><button className="btn btn-full" type="submit">Submit service request <ArrowRight size={16} /></button><small className="privacy-note">Demo only: do not enter sensitive personal information. This request stays in this browser.</small></form></div>
+        <form className="panel urgent-form" onSubmit={submit}><h3>Request a service</h3><p className="form-intro">Fields marked * are required.</p><div className="form-grid"><label>Event type *<select value={form.type || "Wedding"} onChange={e => set("type", e.target.value)}>{occasions.map(o => <option key={o.type}>{o.type}</option>)}</select></label><label>Event date *<input type="date" required min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} value={form.date} onChange={e => set("date", e.target.value)} /></label><label>Preferred time *<input type="time" required value={form.time} onChange={e => set("time", e.target.value)} /></label><label>City *<select required value={form.city || "Hyderabad"} onChange={e => set("city", e.target.value)}>{Object.keys(cityAreas).map(c => <option key={c}>{c}</option>)}</select></label><label>Area / location *<input required list="urgent-areas" value={form.area} onChange={e => set("area", e.target.value)} placeholder="e.g. Gachibowli" /><datalist id="urgent-areas">{(cityAreas[form.city || "Hyderabad"] || []).map(a => <option key={a} value={a}/>)}</datalist></label><label>Approximate budget (₹)<input type="number" min="0" value={form.budget} onChange={e => set("budget", e.target.value)} placeholder="e.g. 15000" /></label><label>Your name *<input required value={form.name} onChange={e => set("name", e.target.value)} placeholder="Full name" /></label><label className="full-field">Mobile number *<input required type="tel" pattern="[0-9+() -]{8,18}" value={form.phone} onChange={e => set("phone", e.target.value)} placeholder="Contact number" /></label><label className="full-field">Additional details<textarea rows="3" value={form.details} onChange={e => set("details", e.target.value)} placeholder="Describe your event and requirements..." /></label></div><div className="field-block"><span className="field-label">Required services *</span><div className="service-chips">{serviceCatalog.map(s => <button type="button" key={s.name} className={selected.includes(s.name) ? "chip selected" : "chip"} onClick={() => set("services", selected.includes(s.name) ? selected.filter(x => x !== s.name) : [...selected, s.name])}>{s.name}</button>)}</div></div>{urgentError && <p role="alert" className="form-error">{urgentError}</p>}<button className="btn btn-full" type="submit">Submit service request <ArrowRight size={16} /></button><small className="privacy-note">Demo only: do not enter sensitive personal information. This request stays in this browser.</small></form></div>
     </PageShell>;
   }
 
@@ -407,7 +497,7 @@ function App() {
     const totalPlanned = items.reduce((sum, item) => sum + item.planned, 0);
     const totalActual = items.reduce((sum, item) => sum + item.actual, 0);
     const addExpense = () => { if (!newName.trim()) return; storeItems([...items, { id: Date.now(), name: newName.trim(), planned: 0, actual: 0 }]); setNewName(""); };
-    return <PageShell eyebrow="PLAN WITH CLARITY" title={<>Make your budget work <em>for you.</em></>} description="Track planned allocations against actual expenses. Your budget is saved in this browser as you edit it.">
+    return <PageShell onHome={() => navigate("home")} eyebrow="PLAN WITH CLARITY" title={<>Make your budget work <em>for you.</em></>} description="Track planned allocations against actual expenses. Your budget is saved in this browser as you edit it.">
       <div className="budget-summary-grid"><div className="summary-card navy"><span>Total planned</span><strong>{money(totalPlanned)}</strong><small>Across {items.length} categories</small></div><div className="summary-card"><span>Actual expenses</span><strong>{money(totalActual)}</strong><small>Entered by you</small></div><div className="summary-card"><span>Budget remaining</span><strong>{money(totalPlanned - totalActual)}</strong><small>{totalActual > totalPlanned ? "Over planned allocation" : "Compared with your planned amount"}</small></div></div>
       <div className="panel expense-panel"><div className="panel-title"><span className="panel-icon"><Wallet size={20} /></span><div><h3>Expense breakdown</h3><p>Adjust the plan and enter actual expenses as you go.</p></div></div><div className="expense-table"><div className="expense-row expense-header"><span>Category</span><span>Planned (₹)</span><span>Actual (₹)</span><span>Progress</span><span></span></div>{items.map(item => <div className="expense-row" key={item.id}><strong>{item.name}</strong><input type="number" min="0" value={item.planned} onChange={e => updateItem(item.id, "planned", e.target.value)} /><input type="number" min="0" value={item.actual} onChange={e => updateItem(item.id, "actual", e.target.value)} /><div className="expense-progress"><span style={{ width: `${Math.min(100, item.planned ? item.actual / item.planned * 100 : item.actual ? 100 : 0)}%` }} /></div><button className="icon-btn" onClick={() => storeItems(items.filter(i => i.id !== item.id))} aria-label="Remove category"><Trash2 size={16} /></button></div>)}</div><div className="add-expense"><input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Add expense category..." onKeyDown={e => e.key === "Enter" && addExpense()} /><button className="btn btn-outline btn-small" onClick={addExpense}><Plus size={15} /> Add category</button></div><p className="disclaimer">This is a simple budget calculator. It does not process payments or verify vendor quotes.</p></div>
     </PageShell>;
@@ -419,53 +509,20 @@ function App() {
     const [newTask, setNewTask] = useState("");
     const toggleTask = id => updateTasks(tasks.map(t => t.id === id ? { ...t, done: !t.done } : t));
     const addTask = () => { if (!newTask.trim()) return; updateTasks([...tasks, { id: Date.now(), title: newTask.trim(), done: false }]); setNewTask(""); };
-    return <PageShell eyebrow="YOUR EVENT SPACE" title={<>Your celebration, <em>at a glance.</em></>} description="A simple local demo dashboard to keep planning tasks and service enquiries together.">
+    return <PageShell onHome={() => navigate("home")} eyebrow="YOUR EVENT SPACE" title={<>Your celebration, <em>at a glance.</em></>} description="A simple local demo dashboard to keep planning tasks and service enquiries together.">
       <div className="dashboard-welcome"><div><span className="eyebrow">WELCOME TO YOUR PLANNING SPACE</span><h3>{profile?.name ? `Let’s make it happen, ${profile.name.split(" ")[0]}. ✨` : "Let’s make it happen. ✨"}</h3><p>Keep moving forward, one little detail at a time.</p></div><button className="btn" onClick={() => navigate("planner")}>Plan an event <Plus size={16} /></button></div>
       <button className="customer-vendor-link" onClick={() => switchRole("vendor")}><BriefcaseBusiness size={16}/> I provide event services <ArrowRight size={14}/></button>
       <div className="dashboard-stats"><div className="stat-card"><span className="stat-icon"><CalendarDays /></span><div><small>Events being planned</small><strong>{events.length}</strong></div></div><div className="stat-card"><span className="stat-icon"><ClipboardList /></span><div><small>Tasks completed</small><strong>{completed}/{tasks.length}</strong></div></div><div className="stat-card"><span className="stat-icon"><MessageCircle /></span><div><small>Service requests</small><strong>{requests.length}</strong></div></div><div className="stat-card"><span className="stat-icon"><Heart /></span><div><small>Saved vendors</small><strong>{favorites.length}</strong></div></div></div>
       <div className="panel event-list-panel"><div className="panel-title"><span className="panel-icon"><CalendarDays size={20} /></span><div><h3>My events</h3><p>Plans you’ve saved from the event planner.</p></div><button className="text-link" onClick={() => navigate("planner")}>Add event <Plus size={15} /></button></div>{events.length ? <div className="event-list">{events.map(event => <article className="event-row" key={event.id}><span className="event-date"><CalendarDays size={18} /><small>{event.date ? new Date(`${event.date}T12:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "Date TBD"}</small></span><div className="event-info"><strong>{event.type}{event.subcategory ? ` · ${event.subcategory}` : ""}</strong><small>{event.brandName ? `${event.brandName} · ` : ""}{event.city}{event.area ? ` · ${event.area}` : ""} · {event.guests} guests</small></div><span className="event-budget">{money(event.budget)}</span><span className="status-pill">{event.status}</span></article>)}</div> : <div className="event-empty"><p>Your saved event plans will show up here.</p><button className="btn btn-outline btn-small" onClick={() => navigate("planner")}>Create your first plan <ArrowRight size={15} /></button></div>}</div>
       <div className="dashboard-grid"><div className="panel checklist-panel"><div className="panel-title"><span className="panel-icon"><ClipboardList size={20} /></span><div><h3>Event checklist</h3><p>Your next steps in one place.</p></div><span className="progress-label">{progress}%</span></div><div className="budget-meter"><span style={{ width: `${progress}%` }} /></div><div className="task-list">{tasks.map(t => <label key={t.id} className={t.done ? "task-row done" : "task-row"}><input type="checkbox" checked={t.done} onChange={() => toggleTask(t.id)} /><span className="custom-check"><Check size={13} /></span><span>{t.title}</span></label>)}</div><div className="add-task"><input value={newTask} onChange={e => setNewTask(e.target.value)} placeholder="Add a planning task..." onKeyDown={e => e.key === "Enter" && addTask()} /><button className="btn btn-small" onClick={addTask}><Plus size={15} /> Add</button></div></div>
-      <div className="panel request-panel"><div className="panel-title"><span className="panel-icon"><MessageCircle size={20} /></span><div><h3>My service requests</h3><p>Requests saved in this browser.</p></div></div>{requests.length ? requests.map(r => <div className="request-row" key={r.id}><div><strong>{r.service || r.vendor?.name || r.kind}</strong><small>{r.area || r.vendor?.area || r.date || "Details provided"}</small></div><span className="status-pill">{r.status}</span></div>) : <div className="empty-small"><MessageCircle size={24} /><p>No requests yet.</p><button className="text-link" onClick={() => navigate("urgent")}>Request urgent service <ArrowRight size={14} /></button></div>}<button className="btn btn-outline btn-full mt-16" onClick={() => navigate("vendors")}>Find a vendor</button></div></div>
+      <div className="panel request-panel"><div className="panel-title"><span className="panel-icon"><MessageCircle size={20} /></span><div><h3>My service requests</h3><p>Requests saved in this browser.</p></div></div>{requests.length ? requests.map(r => <div className="request-row" key={r.id}><div><strong>{r.service || r.vendor?.name || r.kind}</strong><small>{r.area || r.vendor?.area || r.date || "Details provided"}</small></div><span className="status-pill">{r.status}</span>{r.suggestedVendors?.length > 0 && <small>Possible matches: {r.suggestedVendors.join(", ")} · Availability unconfirmed</small>}</div>) : <div className="empty-small"><MessageCircle size={24} /><p>No requests yet.</p><button className="text-link" onClick={() => navigate("urgent")}>Request urgent service <ArrowRight size={14} /></button></div>}<button className="btn btn-outline btn-full mt-16" onClick={() => navigate("vendors")}>Find a vendor</button></div></div>
       <div className="panel saved-panel"><div className="panel-title"><span className="panel-icon"><Heart size={20} /></span><div><h3>Saved vendors</h3><p>Vendors you've added to your shortlist.</p></div></div>{favorites.length ? <div className="saved-list">{vendors.filter(v => favorites.includes(v.id)).map(v => <div className="saved-vendor" key={v.id}><div><strong>{v.name}</strong><small>{v.category} · {v.area}</small></div><button className="text-link" onClick={() => setModal({ type: "booking", vendor: v })}>Enquire <ArrowRight size={14} /></button></div>)}</div> : <p className="muted">Tap the heart on a vendor card to save a vendor here.</p>}</div>
     </PageShell>;
-  }
-
-  function PageShell({ eyebrow, title, description, children }) {
-    return <main className="page-shell"><div className="page-hero"><div className="container"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p><div className="breadcrumb"><button onClick={() => navigate("home")}>Home</button><span>/</span><span>{eyebrow.toLowerCase()}</span></div></div></div><div className="container page-content">{children}</div></main>;
   }
 
   function EmptyState({ title, text, action }) {
     return <div className="empty-state"><Search size={28} /><h3>{title}</h3><p>{text}</p><button className="btn btn-outline" onClick={action}>Reset filters</button></div>;
   }
-
-  function Modal() {
-    if (!modal) return null;
-    const [name, setName] = useState(modal.name || profile?.name || "");
-    const [phone, setPhone] = useState(modal.phone || "");
-    const [date, setDate] = useState(modal.date || "");
-    const [message, setMessage] = useState(modal.message || "");
-    const [email, setEmail] = useState(modal.email || profile?.email || "");
-    const [role, setRole] = useState(modal.role || "customer");
-    const vendor = modal.vendor;
-    const requestEmailSignIn = async () => {
-      setAuthError("");
-      setAuthNotice("");
-      if (!email.trim()) { setAuthError("Enter your email address to receive a sign-in link."); return; }
-      if (!supabase) { setAuthError("Supabase is not configured for this deployment yet."); return; }
-      setAuthBusy(true);
-      try {
-        await signInWithEmail(email.trim(), role, name.trim());
-        setAuthNotice(`A secure sign-in link is on its way to ${email.trim()}.`);
-      } catch (error) {
-        setAuthError(error.message || "We could not send the sign-in link. Check your email and try again.");
-      } finally {
-        setAuthBusy(false);
-      }
-    };
-    return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><div className="modal-card"><button className="modal-close" onClick={() => setModal(null)} aria-label="Close"><X size={20} /></button>{modal.type === "booking" ? <><span className="modal-icon"><CalendarDays size={22} /></span><h3>Enquire about {vendor.name}</h3><p>Send a demo enquiry. This prototype does not contact the vendor.</p><form onSubmit={e => { e.preventDefault(); saveRequest({ kind: "Vendor enquiry", service: vendor.category, vendor: vendor.name, area: vendor.area, name, phone, date, message }); }}><label>Your name *<input required value={name} onChange={e => setName(e.target.value)} /></label><label>Mobile number *<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} /></label><label>Event date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label><label>Message<textarea rows="3" value={message} onChange={e => setMessage(e.target.value)} placeholder="Tell us about your event..." /></label><button className="btn btn-full" type="submit">Save enquiry <ArrowRight size={16} /></button></form></> : <><span className="modal-icon"><Users size={22} /></span><h3>Welcome to Shubhakaary</h3><p>Choose your workspace. You’ll land on the dashboard for your role after signing in.</p><div className="role-choice"><button className={role === "customer" ? "selected" : ""} onClick={() => setRole("customer")} type="button"><Users size={19}/><span><strong>Customer</strong><small>Plan celebrations and manage requests</small></span></button><button className={role === "vendor" ? "selected" : ""} onClick={() => setRole("vendor")} type="button"><BriefcaseBusiness size={19}/><span><strong>Vendor</strong><small>Manage services, bookings, and earnings</small></span></button></div><button className="google-signin" disabled={authBusy} onClick={async()=>{setAuthError("");setAuthBusy(true);try{await signInWithGoogle(role);}catch(error){setAuthError(/Unsupported provider|provider is not enabled/i.test(error.message)?"Google sign-in is not enabled in Supabase yet. Use the secure email link below, or enable Google under Supabase Authentication → Providers.":error.message);}finally{setAuthBusy(false);}}}><GoogleMark/>{authBusy?"Connecting…":"Continue with Google"}</button><div className="login-divider"><span>SECURE SIGN-IN OPTIONS</span></div><form onSubmit={e => { e.preventDefault(); saveProfile({ name: name.trim(), email: email.trim(), role }); }}><label>Your name<input value={name} onChange={e => setName(e.target.value)} placeholder="How should we greet you?" /></label><label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label><button className="btn btn-outline btn-full" type="button" disabled={authBusy} onClick={requestEmailSignIn}><Mail size={16}/>{authBusy?"Sending link…":"Send secure sign-in link"}</button><button className="btn btn-full" type="submit">Open {role} demo dashboard <ArrowRight size={16} /></button>{authNotice&&<div className="auth-notice" role="status">{authNotice}</div>}{authError&&<div className="auth-error">{authError}</div>}{profile && <button className="text-link profile-clear" type="button" onClick={logout}>Sign out</button>}</form><small className="demo-caption">Email links use Supabase. Local demo data stays in this browser. Google sign-in needs a Google OAuth client in Supabase.</small></>}</div></div>;
-  }
-
-  function GoogleMark() { return <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.9c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.94 46.98 31.8 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.2a24 24 0 0 0 0 21.58l7.98-6.2Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.74-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48Z"/></svg>; }
 
   function ChatWidget() {
     const send = (e) => {
@@ -483,7 +540,7 @@ function App() {
       localStorage.setItem("shubhakaary-chat", JSON.stringify(updatedMessages));
       setChatInput("");
     };
-    return <><button className="chat-launcher" onClick={() => setChatOpen(!chatOpen)} aria-label="Open Shubhakaary assistant">{chatOpen ? <X size={22} /> : <MessageCircle size={22} />}<span>Ask Shubhakaary</span></button>{chatOpen && <div className="chat-window"><div className="chat-head"><span className="chat-avatar"><Sparkles size={18} /></span><div><strong>Shubhakaary Assistant</strong><small><span className="online-dot"></span> Demo assistant</small></div><button onClick={() => setChatOpen(false)} aria-label="Close chat"><X size={18} /></button></div><div className="chat-body">{chatMessages.map((m, i) => <div className={`chat-bubble ${m.role}`} key={i}>{m.text}</div>)}<div className="chat-shortcuts"><button onClick={() => { setChatInput("I want to plan a wedding"); }}>Plan an event</button><button onClick={() => { setChatInput("I need a vendor"); }}>Find vendors</button><button onClick={() => { setChatInput("I need an urgent service"); }}>Urgent service</button></div></div><form className="chat-input" onSubmit={send}><input value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="Type your message..." /><button aria-label="Send message" type="submit"><Send size={17} /></button></form></div>}</>;
+    return <><button className="chat-launcher" onClick={() => setChatOpen(!chatOpen)} aria-label="Open Shubhakaary assistant">{chatOpen ? <X size={22} /> : <MessageCircle size={22} />}<span>Ask Shubhakaary</span></button>{chatOpen && <div className="chat-window"><div className="chat-head"><span className="chat-avatar"><Sparkles size={18} /></span><div><strong>Shubhakaary Assistant</strong><small><span className="online-dot"></span> Planning guide</small></div><button onClick={() => setChatOpen(false)} aria-label="Close chat"><X size={18} /></button></div><div className="chat-body">{chatMessages.map((m, i) => <div className={`chat-bubble ${m.role}`} key={i}>{m.text}</div>)}<div className="chat-shortcuts"><button onClick={() => { setChatOpen(false); navigate("planner"); }}>Plan an event</button><button onClick={() => { setChatOpen(false); navigate("vendors"); }}>Find vendors</button><button onClick={() => { setChatOpen(false); navigate("urgent"); }}>Urgent service</button><button onClick={() => { setChatOpen(false); navigate("budget"); }}>Budget planner</button></div>{import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER && <a className="whatsapp-link" href={`https://wa.me/${String(import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER).replace(/\D/g, "")}?text=${encodeURIComponent("Hello Shubhakaary, I need help planning an event.")}`} target="_blank" rel="noreferrer">Continue on WhatsApp <ArrowRight size={14}/></a>}</div><form className="chat-input" onSubmit={send}><input value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="Type your message..." /><button aria-label="Send message" type="submit"><Send size={17} /></button></form></div>}</>;
   }
 
   function Footer() {
@@ -492,7 +549,7 @@ function App() {
 
   if (page === "vendor-dashboard") return <VendorDashboard profile={profile} onLogout={logout} onCustomerDashboard={() => switchRole("customer")} />;
 
-  return <><Header />{page === "home" && <HomePage />}{page === "vendors" && <VendorsPage />}{page === "planner" && <PlannerPage />}{page === "urgent" && <UrgentPage />}{page === "budget" && <BudgetPage />}{page === "dashboard" && <DashboardPage />}<Footer /><ChatWidget />{modal && <Modal />}{toast && <div className="toast"><Check size={17} />{toast}</div>}</>;
+  return <><Header />{page === "home" && <HomePage />}{page === "vendors" && VendorsPage()}{page === "planner" && <PlannerPage />}{page === "urgent" && <UrgentPage />}{page === "budget" && <BudgetPage />}{page === "dashboard" && <DashboardPage />}<Footer />{ChatWidget()}{modal && <Modal {...{ modal, profile, setModal, saveRequest, authBusy, setAuthBusy, authError, setAuthError, authNotice, setAuthNotice, logout }} />}{toast && <div className="toast"><Check size={17} />{toast}</div>}</>;
 }
 
 export default App;

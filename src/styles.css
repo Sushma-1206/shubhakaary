@@ -171,3 +171,32 @@ html,body,#root,.page-shell,.section-white,.soft-section,.quote-section{backgrou
 .customer-vendor-link{display:inline-flex;align-items:center;gap:7px;margin:-4px 0 20px;padding:8px 10px;border:0;border-radius:8px;background:#eee4f3;color:#5e307d;font-size:11px;font-weight:700}.customer-vendor-link:hover{background:#e5d5ed}
 .branding-field-wide{grid-column:1/-1}.branding-extra-fields{display:grid;gap:14px;margin:18px 0;padding:17px;border:1px solid #e8d9c5;border-radius:12px;background:#fbf4e8}.branding-extra-fields label{display:grid;gap:7px;color:#6c5b71;font-size:12px;font-weight:650}.branding-extra-fields select,.branding-extra-fields textarea{width:100%;border:1px solid #e5d9ca;border-radius:9px;background:#fffaf2;padding:12px;color:#47364d;font:inherit}.branding-plan-summary{display:grid;gap:7px;margin:17px 0;padding:15px;border:1px solid #e7d8c4;border-radius:11px;background:#fbf4e8;color:#6f6175;font-size:12px}.branding-plan-summary strong{color:#542873;font-size:13px}
 .account-menu-wrap{position:relative}.account-menu{position:absolute;z-index:40;right:0;top:calc(100% + 10px);width:235px;padding:9px;border:1px solid #e7dac8;border-radius:12px;background:#fffaf2;box-shadow:0 16px 38px #321d3924}.account-menu>span{display:block;padding:9px 10px 12px;border-bottom:1px solid #eee5d9;color:#8b7e8c;font-size:9px}.account-menu>span strong{display:block;overflow:hidden;text-overflow:ellipsis;color:#4b3555;font-size:11px;margin-top:3px}.account-menu>button{display:block;width:100%;padding:10px;text-align:left;border:0;border-radius:7px;background:transparent;color:#594662;font-size:10px;font-weight:650}.account-menu>button:hover{background:#f1e8f4;color:#55227c}.account-menu>button.account-signout{color:#a24f4b}
+
+/* Occasion and service discovery */
+.occasion-grid,.service-photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.occasion-card,.service-photo-card{position:relative;overflow:hidden;border:0;padding:0;background:#e4d3bc;border-radius:17px;text-align:left;isolation:isolate;box-shadow:0 8px 24px #45205216;transition:transform .25s,box-shadow .25s}
+.occasion-card{height:210px}.service-photo-card{height:150px}
+.occasion-card img,.service-photo-card img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
+.occasion-card:after,.service-photo-card:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#29122ee0,transparent 75%);z-index:0;pointer-events:none}
+.occasion-card span,.service-photo-card span{position:absolute;bottom:16px;left:16px;right:16px;z-index:1;color:#fff9f0;font-weight:700;display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.occasion-card:hover,.service-photo-card:hover{transform:translateY(-4px);box-shadow:0 15px 35px #45205230}
+.occasion-card:hover img,.service-photo-card:hover img{transform:scale(1.06)}
+.vendor-image.photo-card{height:190px;overflow:hidden;display:block}.photo-card img{width:100%;height:100%;object-fit:cover}
+.specialty-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.specialty-list span{border-radius:20px;background:#eee2f1;color:#613279;padding:5px 9px;font-size:11px;font-weight:600}
+.vendor-bottom{justify-content:flex-end}.vendor-content{padding:20px}.vendor-meta,.vendor-location,.vendor-desc{font-size:13px}
+.profile-preview>img{width:100%;height:190px;object-fit:cover;border-radius:12px;margin:0 0 20px}.profile-preview .eyebrow{margin-bottom:7px}.profile-preview p{display:flex;align-items:center;gap:6px}
+.market-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:20px;border:1px solid #e4d3bc;border-radius:16px;background:#fff8ed;margin-bottom:20px}
+.market-filters label,.extra-requirements{display:grid;gap:7px;font-weight:650;color:#604f66;font-size:13px}
+.market-filters input,.market-filters select,.extra-requirements textarea{width:100%;min-width:0;border:1px solid #dfd0c4;background:#fffaf4;border-radius:9px;padding:11px;color:#382a3e;font:inherit;font-size:14px}
+.planner-actions{display:flex;gap:10px;align-items:stretch}.planner-actions .btn-full{flex:1;width:auto}.extra-requirements{margin:18px 0}.form-error{color:#a23446;font-size:14px}
+.recommendation{display:flex;align-items:center;gap:8px;margin:6px 0;border:1px solid #dfcce6;background:#f8eef7;color:#562571;padding:9px 12px;border-radius:9px;font-size:13px}
+.hero-grid{padding-bottom:55px}.hero h1{font-size:clamp(44px,5.3vw,76px)}.occasion-section{padding-top:68px}
+.login-card{position:relative;width:min(900px,calc(100vw - 32px));max-width:none;max-height:90vh;overflow:auto;padding:36px 38px 34px min(37%,330px);border-radius:24px;background:#fff7ed;border:1px solid #e6d3bd;box-shadow:0 24px 80px #30133d40}
+.login-card:before{content:"Plan. Organize. Celebrate.";position:absolute;left:0;top:0;bottom:0;width:34%;display:flex;align-items:flex-end;padding:24px;color:#fff8eb;font:italic 26px 'Cormorant Garamond',Georgia,serif;background:linear-gradient(0deg,#35123bc9,transparent 65%),url('https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=850&q=85') center/cover}
+.login-card .modal-icon{background:#eee0f1;color:#59267c}.login-card h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;color:#3d1b50;margin:10px 0}
+.login-card .role-choice{grid-template-columns:repeat(2,minmax(0,1fr))}.login-card .role-choice button{padding:12px}
+.login-card .google-signin{margin:15px 0}.login-card .modal-close{z-index:2}
+@media(max-width:900px){.occasion-grid,.service-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.occasion-grid,.service-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.occasion-card{height:150px}.service-photo-card{height:110px}.occasion-card span,.service-photo-card span{font-size:13px;left:10px;right:10px;bottom:10px}.market-filters{padding:14px;gap:10px}.planner-actions{flex-direction:column}.login-card{padding:25px 20px;width:calc(100vw - 24px)}.login-card:before{display:none}.login-card h3{font-size:31px}.hero h1{font-size:clamp(39px,10vw,55px)}}
+@media(prefers-reduced-motion:reduce){.occasion-card,.service-photo-card,.occasion-card img,.service-photo-card img{transition:none}}
